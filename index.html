@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="灵感速记" />
+  <meta name="theme-color" content="#13233b" />
+  <title>灵感速记</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --card-sub: #f0f3f8;
+      --text: #13233b;
+      --muted: #5a6a82;
+      --border: #dce3ee;
+      --accent: #1d4ed8;
+      --accent-text: #ffffff;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #9a3412;
+      --ok-bg: #ecfdf5;
+      --ok-border: #6ee7b7;
+      --ok-text: #065f46;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --err-text: #991b1b;
+      --gold: #d97706;
+      --shadow: 0 2px 10px rgba(19, 35, 59, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1220;
+        --card: #131e33;
+        --card-sub: #1a2842;
+        --text: #edf2f9;
+        --muted: #93a4be;
+        --border: #273756;
+        --accent: #3b82f6;
+        --accent-text: #ffffff;
+        --warn-bg: #2c1e0f;
+        --warn-border: #b45309;
+        --warn-text: #fde68a;
+        --ok-bg: #0b261d;
+        --ok-border: #059669;
+        --ok-text: #a7f3d0;
+        --err-bg: #2c1215;
+        --err-border: #dc2626;
+        --err-text: #fecaca;
+        --gold: #f5b942;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1220;
+      --card: #131e33;
+      --card-sub: #1a2842;
+      --text: #edf2f9;
+      --muted: #93a4be;
+      --border: #273756;
+      --accent: #3b82f6;
+      --accent-text: #ffffff;
+      --warn-bg: #2c1e0f;
+      --warn-border: #b45309;
+      --warn-text: #fde68a;
+      --ok-bg: #0b261d;
+      --ok-border: #059669;
+      --ok-text: #a7f3d0;
+      --err-bg: #2c1215;
+      --err-border: #dc2626;
+      --err-text: #fecaca;
+      --gold: #f5b942;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+    :root[data-theme="warm"] {
+      --bg: #f6efe2;
+      --card: #fffaf0;
+      --card-sub: #efe5d1;
+      --text: #3a2e1f;
+      --muted: #76644d;
+      --border: #dfd1b8;
+      --accent: #b45309;
+      --accent-text: #fffaf0;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+      --warn-text: #78350f;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --ok-text: #065f46;
+      --err-bg: #fef2f2;
+      --err-border: #ef4444;
+      --err-text: #991b1b;
+      --gold: #b45309;
+      --shadow: 0 2px 10px rgba(58, 46, 31, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+      line-height: 1.45;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      white-space: nowrap;
+    }
+    .badge.warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 16px;
+      border-radius: 12px;
+    }
+    .btn-ghost {
+      background: var(--card-sub);
+      border-color: var(--border);
+    }
+    .btn-danger {
+      color: var(--err-text);
+      border-color: var(--err-border);
+      background: var(--err-bg);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .banner {
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      display: none;
+    }
+    .banner.show { display: block; }
+    .banner.ok {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+    .banner.err {
+      border-color: var(--err-border);
+      background: var(--err-bg);
+      color: var(--err-text);
+    }
+    .tags {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .tag-btn {
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tag-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    textarea, input[type="text"], input[type="url"], input[type="password"] {
+      width: 100%;
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--text);
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      outline: none;
+    }
+    textarea:focus, input:focus { border-color: var(--accent); }
+    textarea {
+      min-height: 136px;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .item {
+      border: 1px solid var(--border);
+      background: var(--card-sub);
+      border-radius: 12px;
+      padding: 10px 11px;
+      margin-bottom: 8px;
+    }
+    .item:last-child { margin-bottom: 0; }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .item-text {
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 8px;
+    }
+    .item-err {
+      font-size: 12px;
+      color: var(--err-text);
+      margin-bottom: 8px;
+    }
+    .item-file {
+      font-size: 12px;
+      color: var(--ok-text);
+      word-break: break-all;
+    }
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .item-actions button { padding: 5px 9px; font-size: 12px; }
+    .empty {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      padding: 12px 6px;
+    }
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 15, 29, 0.58);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      z-index: 99;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .field .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .row-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .row-btns button { flex: 1; min-width: 120px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      background: rgba(19, 35, 59, 0.94);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 120;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <span>⚡ 灵感速记</span>
+        <span id="statusBadge" class="badge">🟢 已全部同步</span>
+      </div>
+      <div class="top-actions">
+        <button id="copyAllBtn" type="button" title="逃生舱：把所有待同步草稿一键拷走">📋 拷走草稿</button>
+        <button id="themeBtn" type="button" title="切换深浅色">🌓</button>
+        <button id="settingsBtn" type="button">⚙️ 设置</button>
+      </div>
+    </div>
+
+    <div id="oldDraftBanner" class="banner"></div>
+    <div id="msgBanner" class="banner"></div>
+
+    <div class="card">
+      <div class="tags" id="tagGroup">
+        <button type="button" class="tag-btn active" data-tag="随手贴">随手贴</button>
+        <button type="button" class="tag-btn" data-tag="回流">回流</button>
+        <button type="button" class="tag-btn" data-tag="视频链接">视频链接</button>
+      </div>
+      <textarea id="noteInput" placeholder="没开梯子也能秒写！先稳稳存在手机草稿箱，开梯子后一键同步进云盘并亮绿灯回执……"></textarea>
+      <div class="meta-row">
+        <span id="draftHint">草稿自动保存在本机</span>
+        <span id="charCount">0 / 8000</span>
+      </div>
+      <button id="saveSyncBtn" type="button" class="btn-primary">存入并同步</button>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <div class="section-title">📦 待同步草稿箱（<span id="outboxCount">0</span>）</div>
+        <button id="syncAllBtn" type="button" class="btn-ghost">🔄 一键同步全部</button>
+      </div>
+      <div id="outboxList"><div class="empty">草稿箱空空的，写下的内容都已安全飞进云盘</div></div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <div class="section-title">✅ 最近同步绿灯回执</div>
+        <button id="clearHistoryBtn" type="button" class="btn-ghost">清空记录</button>
+      </div>
+      <div id="historyList"><div class="empty">还没有已同步记录</div></div>
+    </div>
+  </div>
+
+  <!-- 设置抽屉（零密钥：地址与暗号仅存在你这台手机里） -->
+  <div id="settingsBackdrop" class="drawer-backdrop">
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="连接设置">
+      <div class="section-head">
+        <div class="section-title">⚙️ 云端接水口设置（仅存本机）</div>
+        <button id="closeSettingsBtn" type="button">关闭</button>
+      </div>
+      <div class="field">
+        <label for="endpointInput">云端接水口地址</label>
+        <input id="endpointInput" type="url" placeholder="https://script.google.com/macros/s/你的部署ID/exec" autocomplete="off" />
+        <div class="hint">源码里不存任何地址与密钥，只在你这台手机本地保存。</div>
+      </div>
+      <div class="field">
+        <label for="tokenInput">接口暗号</label>
+        <input id="tokenInput" type="password" placeholder="粘贴你的接口暗号" autocomplete="off" />
+        <div class="hint">建议同时在 Safari 点底部分享按钮 →「添加到主屏幕」，图标独立运行更防清理。</div>
+      </div>
+      <div class="row-btns" style="margin-bottom:12px;">
+        <button id="saveCfgBtn" type="button" class="btn-primary" style="font-size:14px;padding:10px;">保存设置</button>
+        <button id="testCfgBtn" type="button" class="btn-ghost">测试连接</button>
+      </div>
+      <div id="cfgStatus" class="banner" style="margin-bottom:12px;"></div>
+      <div class="field">
+        <label for="migrateInput">换手机 1 秒迁移串</label>
+        <input id="migrateInput" type="text" placeholder="可粘贴旧手机生成的迁移串，再点导入" autocomplete="off" />
+        <div class="row-btns" style="margin-top:8px;">
+          <button id="exportCfgBtn" type="button" class="btn-ghost">复制迁移串</button>
+          <button id="importCfgBtn" type="button" class="btn-ghost">粘贴串导入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var K_CFG = 'mqn_cfg_v1';
+      var K_DRAFT = 'mqn_draft_v1';
+      var K_TAG = 'mqn_tag_v1';
+      var K_OUTBOX = 'mqn_outbox_v1';
+      var K_HISTORY = 'mqn_history_v1';
+      var K_THEME = 'mqn_theme_v1';
+      var MAX_CHARS = 8000;
+      var MAX_HISTORY = 20;
+      var TIMEOUT_MS = 15000;
+
+      var syncing = false;
+      var currentTag = loadStr(K_TAG, '随手贴');
+
+      var el = {
+        badge: document.getElementById('statusBadge'),
+        copyAllBtn: document.getElementById('copyAllBtn'),
+        themeBtn: document.getElementById('themeBtn'),
+        settingsBtn: document.getElementById('settingsBtn'),
+        oldDraftBanner: document.getElementById('oldDraftBanner'),
+        msgBanner: document.getElementById('msgBanner'),
+        tagGroup: document.getElementById('tagGroup'),
+        noteInput: document.getElementById('noteInput'),
+        draftHint: document.getElementById('draftHint'),
+        charCount: document.getElementById('charCount'),
+        saveSyncBtn: document.getElementById('saveSyncBtn'),
+        outboxCount: document.getElementById('outboxCount'),
+        outboxList: document.getElementById('outboxList'),
+        syncAllBtn: document.getElementById('syncAllBtn'),
+        historyList: document.getElementById('historyList'),
+        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+        settingsBackdrop: document.getElementById('settingsBackdrop'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        endpointInput: document.getElementById('endpointInput'),
+        tokenInput: document.getElementById('tokenInput'),
+        saveCfgBtn: document.getElementById('saveCfgBtn'),
+        testCfgBtn: document.getElementById('testCfgBtn'),
+        cfgStatus: document.getElementById('cfgStatus'),
+        migrateInput: document.getElementById('migrateInput'),
+        exportCfgBtn: document.getElementById('exportCfgBtn'),
+        importCfgBtn: document.getElementById('importCfgBtn'),
+        toast: document.getElementById('toast'),
+      };
+
+      function loadStr(key, fallback) {
+        try {
+          var v = localStorage.getItem(key);
+          return v === null ? fallback : v;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function saveStr(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+      }
+      function loadJson(key, fallback) {
+        try {
+          var raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function saveJson(key, obj) {
+        try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
+      }
+
+      function makeId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return 'mqn_' + window.crypto.randomUUID().replace(/-/g, '');
+        }
+        return 'mqn_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+      }
+
+      function fmtTime(ts) {
+        var d = new Date(ts);
+        var p = function (n) { return String(n).padStart(2, '0'); };
+        return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 2400);
+      }
+
+      function showBanner(node, msg, kind) {
+        if (!msg) {
+          node.className = 'banner';
+          node.textContent = '';
+          return;
+        }
+        node.className = 'banner show' + (kind ? ' ' + kind : '');
+        node.textContent = msg;
+      }
+
+      function applyTheme(t) {
+        if (t === 'light' || t === 'dark' || t === 'warm') {
+          document.documentElement.setAttribute('data-theme', t);
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+        }
+      }
+
+      function getCfg() {
+        var c = loadJson(K_CFG, null);
+        return {
+          endpoint: c && typeof c.endpoint === 'string' ? c.endpoint.trim() : '',
+          token: c && typeof c.token === 'string' ? c.token.trim() : '',
+        };
+      }
+
+      function getOutbox() {
+        var arr = loadJson(K_OUTBOX, []);
+        return Array.isArray(arr) ? arr : [];
+      }
+
+      function getHistory() {
+        var arr = loadJson(K_HISTORY, []);
+        return Array.isArray(arr) ? arr : [];
+      }
+
+      function updateCharCount() {
+        var len = el.noteInput.value.length;
+        el.charCount.textContent = len + ' / ' + MAX_CHARS;
+        el.charCount.style.color = len > MAX_CHARS ? 'var(--err-text)' : 'var(--muted)';
+      }
+
+      function renderTags() {
+        var btns = el.tagGroup.querySelectorAll('.tag-btn');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle('active', btns[i].getAttribute('data-tag') === currentTag);
+        }
+      }
+
+      function renderAll() {
+        var outbox = getOutbox();
+        var history = getHistory();
+
+        el.outboxCount.textContent = String(outbox.length);
+        if (outbox.length > 0) {
+          el.badge.textContent = '📦 待同步 ' + outbox.length + ' 条';
+          el.badge.className = 'badge warn';
+          var oldest = outbox.reduce(function (m, it) { return Math.min(m, it.createdAt || Date.now()); }, Date.now());
+          var ageDays = (Date.now() - oldest) / (24 * 3600 * 1000);
+          if (ageDays > 5) {
+            showBanner(
+              el.oldDraftBanner,
+              '提示：有草稿已在本机待了 ' + Math.floor(ageDays) + ' 天。苹果浏览器闲置满 7 天可能清理缓存，建议今天开一次梯子点「一键同步全部」。',
+              ''
+            );
+          } else {
+            showBanner(el.oldDraftBanner, '', '');
+          }
+        } else {
+          el.badge.textContent = '🟢 已全部同步';
+          el.badge.className = 'badge';
+          showBanner(el.oldDraftBanner, '', '');
+        }
+
+        el.syncAllBtn.disabled = syncing || outbox.length === 0;
+        el.syncAllBtn.textContent = syncing ? '同步中…' : '🔄 一键同步全部';
+
+        if (outbox.length === 0) {
+          el.outboxList.innerHTML = '<div class="empty">草稿箱空空的，写下的内容都已安全飞进云盘</div>';
+        } else {
+          el.outboxList.innerHTML = '';
+          outbox.forEach(function (item) {
+            var wrap = document.createElement('div');
+            wrap.className = 'item';
+
+            var top = document.createElement('div');
+            top.className = 'item-top';
+            var pill = document.createElement('span');
+            pill.className = 'pill';
+            pill.textContent = item.tag || '随手贴';
+            var t = document.createElement('span');
+            t.textContent = '写于 ' + fmtTime(item.createdAt || Date.now());
+            top.appendChild(pill);
+            top.appendChild(t);
+
+            var txt = document.createElement('div');
+            txt.className = 'item-text';
+            txt.textContent = item.text;
+
+            wrap.appendChild(top);
+            wrap.appendChild(txt);
+
+            if (item.lastError) {
+              var err = document.createElement('div');
+              err.className = 'item-err';
+              err.textContent = item.lastError;
+              wrap.appendChild(err);
+            }
+
+            var actions = document.createElement('div');
+            actions.className = 'item-actions';
+
+            var retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.textContent = '立即同步';
+            retryBtn.disabled = syncing;
+            retryBtn.onclick = function () { syncOneById(item.id); };
+
+            var editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.textContent = '回填编辑';
+            editBtn.onclick = function () {
+              el.noteInput.value = item.text;
+              currentTag = item.tag || '随手贴';
+              saveStr(K_DRAFT, item.text);
+              saveStr(K_TAG, currentTag);
+              renderTags();
+              updateCharCount();
+              removeOutboxItem(item.id);
+              renderAll();
+              el.noteInput.focus();
+              showToast('已回填到输入框');
+            };
+
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn-danger';
+            delBtn.textContent = '删除';
+            delBtn.onclick = function () {
+              if (!window.confirm('确定从手机草稿箱删除这条未同步内容吗？')) return;
+              removeOutboxItem(item.id);
+              renderAll();
+              showToast('已删除草稿');
+            };
+
+            actions.appendChild(retryBtn);
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+            wrap.appendChild(actions);
+            el.outboxList.appendChild(wrap);
+          });
+        }
+
+        if (history.length === 0) {
+          el.historyList.innerHTML = '<div class="empty">还没有已同步记录</div>';
+        } else {
+          el.historyList.innerHTML = '';
+          history.forEach(function (h) {
+            var wrap = document.createElement('div');
+            wrap.className = 'item';
+
+            var top = document.createElement('div');
+            top.className = 'item-top';
+            var pill = document.createElement('span');
+            pill.className = 'pill';
+            pill.textContent = '🟢 ' + (h.tag || '随手贴') + (h.dedup ? '·防重' : '');
+            var t = document.createElement('span');
+            t.textContent = fmtTime(h.syncedAt || Date.now());
+            top.appendChild(pill);
+            top.appendChild(t);
+
+            var preview = document.createElement('div');
+            preview.className = 'item-text';
+            preview.textContent = h.preview || '';
+
+            var fn = document.createElement('div');
+            fn.className = 'item-file';
+            fn.textContent = '已落云盘：' + (h.fileName || '');
+
+            wrap.appendChild(top);
+            wrap.appendChild(preview);
+            wrap.appendChild(fn);
+            el.historyList.appendChild(wrap);
+          });
+        }
+      }
+
+      function removeOutboxItem(id) {
+        var next = getOutbox().filter(function (it) { return it.id !== id; });
+        saveJson(K_OUTBOX, next);
+      }
+
+      function updateOutboxError(id, msg) {
+        var next = getOutbox().map(function (it) {
+          if (it.id === id) {
+            return Object.assign({}, it, { lastError: msg });
+          }
+          return it;
+        });
+        saveJson(K_OUTBOX, next);
+      }
+
+      function pushHistory(item, fileName, dedup) {
+        var history = getHistory();
+        history.unshift({
+          id: item.id,
+          tag: item.tag,
+          preview: item.text.slice(0, 80) + (item.text.length > 80 ? '…' : ''),
+          fileName: fileName,
+          dedup: Boolean(dedup),
+          syncedAt: Date.now(),
+        });
+        if (history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
+        saveJson(K_HISTORY, history);
+      }
+
+      async function postToCloud(item) {
+        var cfg = getCfg();
+        if (!cfg.endpoint || !cfg.token) {
+          return {
+            ok: false,
+            needConfig: true,
+            error: '还没填云端接水口地址或暗号，请先点右上角「⚙️ 设置」。内容已安全保存在草稿箱。',
+          };
+        }
+
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, TIMEOUT_MS);
+        try {
+          var res = await fetch(cfg.endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              token: cfg.token,
+              action: 'capture_mobile_note',
+              clientMsgId: item.id,
+              tag: item.tag || '随手贴',
+              text: item.text,
+              source: 'iPhone离线速记页',
+            }),
+            signal: controller.signal,
+          });
+          var rawText = await res.text();
+          var data = null;
+          try {
+            data = JSON.parse(rawText);
+          } catch (parseErr) {
+            return { ok: false, error: '云端返回格式异常，已安全留在草稿箱。' };
+          }
+          if (res.ok && data && data.ok === true && data.fileName) {
+            return { ok: true, fileName: data.fileName, dedup: Boolean(data.dedup) };
+          }
+          var serverErr = (data && data.error) ? String(data.error) : ('HTTP ' + res.status);
+          return { ok: false, error: '未存成功（' + serverErr + '），已安全留在草稿箱。' };
+        } catch (err) {
+          var isAbort = err && err.name === 'AbortError';
+          return {
+            ok: false,
+            error: isAbort
+              ? '连接云端超时，已安全存在手机草稿箱，开梯子后点「一键同步」即可。'
+              : '未连上云盘，已安全存在手机草稿箱，开梯子后点「一键同步」即可。',
+          };
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function syncOneById(id) {
+        if (syncing) return;
+        var item = getOutbox().find(function (it) { return it.id === id; });
+        if (!item) return;
+        syncing = true;
+        renderAll();
+        var r = await postToCloud(item);
+        syncing = false;
+        if (r.ok) {
+          removeOutboxItem(item.id);
+          pushHistory(item, r.fileName, r.dedup);
+          showBanner(
+            el.msgBanner,
+            (r.dedup ? '🟢 命中防重，云盘已有该文件：' : '🟢 已存云盘：') + r.fileName,
+            'ok'
+          );
+          showToast('同步成功');
+        } else {
+          updateOutboxError(item.id, r.error);
+          showBanner(el.msgBanner, r.error, r.needConfig ? '' : 'err');
+        }
+        renderAll();
+      }
+
+      async function syncAll() {
+        if (syncing) return;
+        var snapshot = getOutbox().slice();
+        if (snapshot.length === 0) return;
+        syncing = true;
+        renderAll();
+        var okCount = 0;
+        var failMsg = '';
+        for (var i = 0; i < snapshot.length; i++) {
+          var item = snapshot[i];
+          var r = await postToCloud(item);
+          if (r.ok) {
+            removeOutboxItem(item.id);
+            pushHistory(item, r.fileName, r.dedup);
+            okCount++;
+          } else {
+            updateOutboxError(item.id, r.error);
+            failMsg = r.error;
+            if (r.needConfig) break;
+          }
+        }
+        syncing = false;
+        if (failMsg && okCount === 0) {
+          showBanner(el.msgBanner, failMsg, 'err');
+        } else if (failMsg) {
+          showBanner(el.msgBanner, '已同步 ' + okCount + ' 条，其余暂留草稿箱：' + failMsg, '');
+        } else {
+          showBanner(el.msgBanner, '🟢 全部 ' + okCount + ' 条草稿已安全飞进云盘！', 'ok');
+          showToast('全部同步成功');
+        }
+        renderAll();
+      }
+
+      async function copyText(text, okMsg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast(okMsg);
+            return;
+          }
+        } catch (e) {}
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(okMsg);
+        } catch (e) {
+          window.prompt('长按全选复制以下内容：', text);
+        }
+        document.body.removeChild(ta);
+      }
+
+      // 事件绑定
+      el.tagGroup.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.tag-btn');
+        if (!btn) return;
+        currentTag = btn.getAttribute('data-tag') || '随手贴';
+        saveStr(K_TAG, currentTag);
+        renderTags();
+      });
+
+      el.noteInput.addEventListener('input', function () {
+        saveStr(K_DRAFT, el.noteInput.value);
+        updateCharCount();
+        el.draftHint.textContent = el.noteInput.value ? '已实时存本机草稿' : '草稿自动保存在本机';
+      });
+
+      el.saveSyncBtn.addEventListener('click', function () {
+        var text = el.noteInput.value.trim();
+        if (!text) {
+          showToast('先写点内容再存');
+          el.noteInput.focus();
+          return;
+        }
+        if (text.length > MAX_CHARS) {
+          showBanner(el.msgBanner, '单条超过 8000 字上限，请拆成两条保存。', 'err');
+          return;
+        }
+        var item = {
+          id: makeId(),
+          tag: currentTag,
+          text: text,
+          createdAt: Date.now(),
+          lastError: '',
+        };
+        var outbox = getOutbox();
+        outbox.unshift(item);
+        saveJson(K_OUTBOX, outbox);
+        el.noteInput.value = '';
+        saveStr(K_DRAFT, '');
+        updateCharCount();
+        el.draftHint.textContent = '已先落草稿箱，正在尝试上云…';
+        renderAll();
+        syncOneById(item.id);
+      });
+
+      el.syncAllBtn.addEventListener('click', syncAll);
+
+      el.copyAllBtn.addEventListener('click', function () {
+        var outbox = getOutbox();
+        var draft = el.noteInput.value.trim();
+        var parts = [];
+        if (draft) parts.push('【未存输入框｜' + currentTag + '】\n' + draft);
+        outbox.forEach(function (it, idx) {
+          parts.push('【草稿 ' + (idx + 1) + '｜' + it.tag + '｜' + fmtTime(it.createdAt) + '】\n' + it.text);
+        });
+        if (parts.length === 0) {
+          showToast('没有未同步草稿可复制');
+          return;
+        }
+        copyText(parts.join('\n\n---\n\n'), '已拷贝全部未同步草稿');
+      });
+
+      el.clearHistoryBtn.addEventListener('click', function () {
+        if (getHistory().length === 0) return;
+        saveJson(K_HISTORY, []);
+        renderAll();
+        showToast('已清空历史回执显示');
+      });
+
+      el.themeBtn.addEventListener('click', function () {
+        var cur = loadStr(K_THEME, 'light');
+        var next = cur === 'light' ? 'warm' : cur === 'warm' ? 'dark' : 'light';
+        saveStr(K_THEME, next);
+        applyTheme(next);
+        var label = next === 'dark' ? '已切深色' : next === 'warm' ? '已切暖色护眼' : '已切浅色';
+        showToast(label);
+      });
+
+      el.settingsBtn.addEventListener('click', function () {
+        var cfg = getCfg();
+        el.endpointInput.value = cfg.endpoint;
+        el.tokenInput.value = cfg.token;
+        showBanner(el.cfgStatus, '', '');
+        el.settingsBackdrop.classList.add('open');
+      });
+
+      el.closeSettingsBtn.addEventListener('click', function () {
+        el.settingsBackdrop.classList.remove('open');
+      });
+      el.settingsBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === el.settingsBackdrop) el.settingsBackdrop.classList.remove('open');
+      });
+
+      el.saveCfgBtn.addEventListener('click', function () {
+        var ep = el.endpointInput.value.trim();
+        var tk = el.tokenInput.value.trim();
+        if (!ep || !tk) {
+          showBanner(el.cfgStatus, '地址和暗号都需要填写。', 'err');
+          return;
+        }
+        if (!/^https:\/\//i.test(ep)) {
+          showBanner(el.cfgStatus, '地址必须以 https:// 开头。', 'err');
+          return;
+        }
+        saveJson(K_CFG, { endpoint: ep, token: tk });
+        showBanner(el.cfgStatus, '✅ 已保存到这台手机本机！', 'ok');
+        showToast('设置已保存');
+      });
+
+      el.testCfgBtn.addEventListener('click', async function () {
+        var ep = el.endpointInput.value.trim();
+        if (!/^https:\/\//i.test(ep)) {
+          showBanner(el.cfgStatus, '请先填入正确的 https:// 云端接水口地址。', 'err');
+          return;
+        }
+        showBanner(el.cfgStatus, '正在探测云端是否在线……', '');
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, 10000);
+        try {
+          var res = await fetch(ep, { method: 'GET', signal: controller.signal });
+          var data = await res.json();
+          if (res.ok && data && data.ok === true) {
+            showBanner(el.cfgStatus, '🟢 云端接水口在线！（版本 ' + (data.version || '?') + '）', 'ok');
+          } else {
+            showBanner(el.cfgStatus, '连上了但返回异常，请核对地址是否完整。', 'err');
+          }
+        } catch (e) {
+          showBanner(el.cfgStatus, '暂未连上云端（请确认当前已开梯子且地址无误）。', 'err');
+        } finally {
+          clearTimeout(timer);
+        }
+      });
+
+      el.exportCfgBtn.addEventListener('click', function () {
+        var ep = el.endpointInput.value.trim();
+        var tk = el.tokenInput.value.trim();
+        if (!ep || !tk) {
+          showBanner(el.cfgStatus, '请先填入地址和暗号再生成迁移串。', 'err');
+          return;
+        }
+        var raw = JSON.stringify({ endpoint: ep, token: tk });
+        var b64 = btoa(unescape(encodeURIComponent(raw)));
+        el.migrateInput.value = b64;
+        copyText(b64, '迁移串已复制（含暗号，勿外发）');
+        showBanner(el.cfgStatus, '已生成迁移串，切到新手机粘贴导入即可（切勿发给他人）。', 'ok');
+      });
+
+      el.importCfgBtn.addEventListener('click', function () {
+        var b64 = el.migrateInput.value.trim();
+        if (!b64) {
+          showBanner(el.cfgStatus, '请先把旧手机生成的迁移串粘贴到输入框。', 'err');
+          return;
+        }
+        try {
+          var decoded = decodeURIComponent(escape(atob(b64)));
+          var obj = JSON.parse(decoded);
+          if (!obj || !obj.endpoint || !obj.token) throw new Error('missing');
+          el.endpointInput.value = String(obj.endpoint).trim();
+          el.tokenInput.value = String(obj.token).trim();
+          saveJson(K_CFG, { endpoint: el.endpointInput.value, token: el.tokenInput.value });
+          showBanner(el.cfgStatus, '🟢 导入并保存成功！', 'ok');
+          showToast('迁移导入成功');
+        } catch (e) {
+          showBanner(el.cfgStatus, '迁移串格式不对，请重新复制再粘贴。', 'err');
+        }
+      });
+
+      // 初始化
+      applyTheme(loadStr(K_THEME, ''));
+      renderTags();
+      el.noteInput.value = loadStr(K_DRAFT, '');
+      updateCharCount();
+      renderAll();
+
+      // 注册离线外壳缓存
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
