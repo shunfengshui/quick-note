@@ -1,0 +1,24 @@
+{
+  "name": "灵感速记",
+  "short_name": "灵感速记",
+  "description": "离线优先、零密钥、带草稿防丢队列与真实绿灯回执的极简速记外壳",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#13233b",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
