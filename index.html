@@ -315,6 +315,8 @@
     .m-title { font-size: 11.5px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
     .m-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
     .m-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .m-cloud-tag { font-size: 10.5px; color: var(--ok-text); font-weight: 600; margin-top: 2px; }
+    .m-mode-tabs { display: flex; gap: 6px; margin-bottom: 6px; }
     .m-spark { margin-top: 6px; width: 100%; height: 40px; display: block; }
     .m-detail {
       display: none;
@@ -573,6 +575,7 @@
         towerData: loadJson(K_TOWER_CACHE, null),
         towerFromCache: Boolean(loadJson(K_TOWER_CACHE, null)),
         selectedMetricId: '',
+        etfChartMode: 'daily', // daily | weekly
         regimeLegendOpen: false,
         onlineState: 'checking', // checking | online | offline | unconfigured
         onlineVer: '',
@@ -846,7 +849,52 @@
         }
 
         if (ch.type === 'etf_dual_mode') {
+          var ds = Array.isArray(ch.dailySeries) ? ch.dailySeries : [];
           var wk = Array.isArray(ch.weeklyDecomp) ? ch.weeklyDecomp : [];
+          var useDaily = (STATE.etfChartMode !== 'weekly' && ds.length >= 2) || wk.length === 0;
+          var toggleHtml = (ds.length >= 2 && wk.length > 0)
+            ? '<div class="m-mode-tabs">' +
+              '<button type="button" class="btn-sm ' + (useDaily ? 'btn-primary' : 'btn-ghost') + '" data-etfmode="daily" style="width:auto;padding:3px 10px;font-size:11px;">日线净流 + 均线</button>' +
+              '<button type="button" class="btn-sm ' + (!useDaily ? 'btn-primary' : 'btn-ghost') + '" data-etfmode="weekly" style="width:auto;padding:3px 10px;font-size:11px;">周线套利拆解</button>' +
+              '</div>'
+            : '';
+          if (useDaily && ds.length >= 2) {
+            var sliceD = ds.slice(-30);
+            var dVals = [];
+            sliceD.forEach(function (r) {
+              if (typeof r.net_flow_btc === 'number') dVals.push(r.net_flow_btc);
+              if (typeof r.ma5_btc === 'number') dVals.push(r.ma5_btc);
+              if (typeof r.ma10_btc === 'number') dVals.push(r.ma10_btc);
+            });
+            var maxAbsD = Math.max(50, Math.max.apply(null, dVals.map(Math.abs))) * 1.12;
+            var y0d = pT + iH / 2;
+            var barWd = Math.max(4, (iW / sliceD.length) * 0.62);
+            var yOfD = function (v) { return y0d - (v / maxAbsD) * (iH / 2); };
+            var dBars = sliceD.map(function (r, i) {
+              var v = typeof r.net_flow_btc === 'number' ? r.net_flow_btc : 0;
+              var bh = (Math.abs(v) / maxAbsD) * (iH / 2);
+              var x = pL + (i + 0.5) * (iW / sliceD.length) - barWd / 2;
+              var y = v >= 0 ? y0d - bh : y0d;
+              var col = v >= 0 ? 'var(--bar-pos)' : 'var(--bar-neg)';
+              return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWd.toFixed(1) + '" height="' + Math.max(1.2, bh).toFixed(1) + '" rx="1.5" fill="' + col + '" opacity="0.72"/>';
+            }).join('');
+            var ma5Pts = sliceD.map(function (r, i) {
+              return typeof r.ma5_btc === 'number' ? (pL + (i + 0.5) * (iW / sliceD.length)).toFixed(1) + ',' + yOfD(r.ma5_btc).toFixed(1) : null;
+            }).filter(Boolean).join(' ');
+            var ma10Pts = sliceD.map(function (r, i) {
+              return typeof r.ma10_btc === 'number' ? (pL + (i + 0.5) * (iW / sliceD.length)).toFixed(1) + ',' + yOfD(r.ma10_btc).toFixed(1) : null;
+            }).filter(Boolean).join(' ');
+            return {
+              svg: toggleHtml + '<svg class="m-chart-svg" viewBox="0 0 ' + W + ' ' + H + '">' +
+                makeAxes(-maxAbsD, maxAbsD, sliceD[0].date, sliceD[sliceD.length - 1].date, '') +
+                '<line x1="' + pL + '" y1="' + y0d.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + y0d.toFixed(1) + '" stroke="var(--muted)" stroke-width="1"/>' +
+                dBars +
+                '<polyline fill="none" stroke="var(--line-primary)" stroke-width="2" points="' + ma5Pts + '"/>' +
+                '<polyline fill="none" stroke="var(--bar-arb)" stroke-width="1.8" stroke-dasharray="4,2" points="' + ma10Pts + '"/>' +
+                '</svg>',
+              legend: '<span><i class="m-dot" style="background:var(--bar-pos)"></i>日净流入(BTC)</span><span><i class="m-dot" style="background:var(--bar-neg)"></i>日净流出</span><span><i class="m-dot" style="background:var(--line-primary)"></i>5日均线</span><span><i class="m-dot" style="background:var(--bar-arb)"></i>10日均线</span>',
+            };
+          }
           if (wk.length > 0) {
             var vals = wk.map(function (r) { return typeof r.cme_short_chg_btc === 'number' ? r.cme_short_chg_btc : 0; });
             var maxAbs = Math.max(1000, Math.max.apply(null, vals.map(Math.abs))) * 1.12;
@@ -861,7 +909,7 @@
               return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(1.5, bh).toFixed(1) + '" rx="2" fill="' + col + '"/>';
             }).join('');
             return {
-              svg: '<svg class="m-chart-svg" viewBox="0 0 ' + W + ' ' + H + '">' +
+              svg: toggleHtml + '<svg class="m-chart-svg" viewBox="0 0 ' + W + ' ' + H + '">' +
                 makeAxes(-maxAbs, maxAbs, wk[0].week_date, wk[wk.length - 1].week_date, '') +
                 '<line x1="' + pL + '" y1="' + y0.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + y0.toFixed(1) + '" stroke="var(--muted)" stroke-width="1"/>' +
                 bars +
@@ -869,7 +917,7 @@
               legend: '<span><i class="m-dot" style="background:var(--bar-arb)"></i>机构空单周增（偏套利）</span><span><i class="m-dot" style="background:var(--bar-pos)"></i>机构空单周减</span>',
             };
           }
-          return { svg: '<div class="empty">暂无周度拆解数据</div>', legend: '' };
+          return { svg: '<div class="empty">暂无 ETF 日线或周度拆解数据</div>', legend: '' };
         }
 
         // 单线图（DVOL / 稳定币30D% / OI分位）
@@ -1016,15 +1064,23 @@
           html += '</div></div>';
         }
 
-        // 块 2：T5 趋势档位与触发距离
+        // 块 2：T5 趋势档位与触发距离（云端补刷比本地新时优先合入公开主读数）
+        var cloudIsNewer = Boolean(cp && cloudMs > localMs);
         if (t5) {
           var nt = t5.nearest_trigger || {};
-          var expPct = typeof t5.target_exposure === 'number' ? Math.round(t5.target_exposure * 100) + '%' : '—';
+          var cpT5 = cloudIsNewer && cp && cp.t5 ? cp.t5 : null;
+          var showActive = cpT5 && typeof cpT5.active_count === 'number' ? cpT5.active_count : t5.active_count;
+          var showExpNum = cpT5 && typeof cpT5.target_exposure === 'number' ? cpT5.target_exposure : t5.target_exposure;
+          var showNtPeriod = cpT5 && typeof cpT5.nearest_period === 'number' ? cpT5.nearest_period : nt.period;
+          var showNtTrig = cpT5 && typeof cpT5.nearest_trigger === 'number' ? cpT5.nearest_trigger : nt.today_trigger;
+          var showClosedDate = cpT5 && cpT5.last_closed_date ? cpT5.last_closed_date : t5.last_closed_date;
+          var showClosedPrice = cpT5 && typeof cpT5.last_closed_price === 'number' ? cpT5.last_closed_price : t5.last_closed_price;
+          var expPct = typeof showExpNum === 'number' ? Math.round(showExpNum * 100) + '%' : '—';
           html += '<div class="t5-box">';
           html += '<div class="t5-top">';
-          html += '<div class="t5-stat"><div class="t5-stat-k">BTC 现价</div><div class="t5-stat-v">' + esc(fmtPrice(showSpot)) + '</div></div>';
-          html += '<div class="t5-stat"><div class="t5-stat-k">T5 激活 / 敞口</div><div class="t5-stat-v">' + esc((t5.active_count !== null ? t5.active_count : '—') + '/5 · ' + expPct) + '</div></div>';
-          html += '<div class="t5-stat"><div class="t5-stat-k">最近触发 (' + esc(nt.period ? nt.period + 'D' : '—') + ')</div><div class="t5-stat-v">' + esc(fmtPrice(nt.today_trigger)) + '</div></div>';
+          html += '<div class="t5-stat"><div class="t5-stat-k">BTC 现价' + (cpT5 ? ' ☁️' : '') + '</div><div class="t5-stat-v">' + esc(fmtPrice(showSpot)) + '</div></div>';
+          html += '<div class="t5-stat"><div class="t5-stat-k">T5 激活 / 敞口' + (cpT5 ? ' ☁️' : '') + '</div><div class="t5-stat-v">' + esc((showActive !== null && showActive !== undefined ? showActive : '—') + '/5 · ' + expPct) + '</div></div>';
+          html += '<div class="t5-stat"><div class="t5-stat-k">最近触发 (' + esc(showNtPeriod ? showNtPeriod + 'D' : '—') + ')</div><div class="t5-stat-v">' + esc(fmtPrice(showNtTrig)) + '</div></div>';
           html += '</div>';
           html += '<div class="t5-periods">';
           (t5.period_states || []).forEach(function (ps) {
@@ -1032,11 +1088,27 @@
             html += '<div class="t5-pill ' + (ps.in_market ? 'on' : '') + '"><div class="t5-pill-p">' + esc(ps.period + 'D') + '</div><div class="t5-pill-d">' + esc(ps.in_market ? '持仓' : dTxt) + '</div></div>';
           });
           html += '</div>';
-          html += '<div class="t5-note">昨日收盘（' + esc(t5.last_closed_date || '—') + '）：' + esc(fmtPrice(t5.last_closed_price)) + ' · 只读公开信号，不含个人仓位/挂单</div>';
+          html += '<div class="t5-note">昨日收盘（' + esc(showClosedDate || '—') + '）：' + esc(fmtPrice(showClosedPrice)) + ' · 只读公开信号，不含个人仓位/挂单</div>';
           html += '</div>';
         }
 
         // 块 3：5 项核心指标小图与点击放大
+        var getCloudMetricHint = function (id) {
+          if (!cloudIsNewer || !cp) return '';
+          if (id === 'dvol_ivp' && cp.dvol && cp.dvol.available && typeof cp.dvol.dvol === 'number') {
+            return '☁️ 云端最新：' + cp.dvol.dvol.toFixed(1) + (typeof cp.dvol.ivp_365d === 'number' ? ' · IVP ' + Math.round(cp.dvol.ivp_365d) + '%' : '');
+          }
+          if (id === 'stable_30d' && cp.stablecoin && cp.stablecoin.available && typeof cp.stablecoin.change_30d_pct === 'number') {
+            return '☁️ 云端最新：' + (cp.stablecoin.change_30d_pct >= 0 ? '+' : '') + cp.stablecoin.change_30d_pct.toFixed(2) + '%';
+          }
+          if (id === 'treasury_10y' && cp.treasury_10y && cp.treasury_10y.available && typeof cp.treasury_10y.nominal_10y === 'number') {
+            return '☁️ 云端最新：' + cp.treasury_10y.nominal_10y.toFixed(2) + '%' + (typeof cp.treasury_10y.real_10y === 'number' ? ' / 实 ' + cp.treasury_10y.real_10y.toFixed(2) + '%' : '');
+          }
+          if (id === 'oi_coin' && cp.oi && cp.oi.available && typeof cp.oi.percentile === 'number') {
+            return '☁️ 云端最新：分位 ' + Math.round(cp.oi.percentile) + '%';
+          }
+          return '';
+        };
         var metrics = Array.isArray(data.metrics) ? data.metrics : [];
         var selectedMetric = null;
         if (metrics.length > 0) {
@@ -1046,9 +1118,11 @@
             if (isSel) selectedMetric = m;
             var spanCls = (idx === metrics.length - 1 && metrics.length % 2 === 1) ? ' span2' : '';
             var toneCls = m.tone === 'alert' ? ' alert' : m.tone === 'warn' ? ' warn' : '';
+            var cloudHint = getCloudMetricHint(m.id);
             html += '<div class="m-card' + spanCls + toneCls + (isSel ? ' active' : '') + '" data-mid="' + esc(m.id) + '">';
             html += '<div class="m-title"><span>' + esc(m.title) + '</span><span>' + (isSel ? '▾' : '⤢') + '</span></div>';
             html += '<div class="m-val">' + esc(m.valueText) + '</div>';
+            if (cloudHint) html += '<div class="m-cloud-tag">' + esc(cloudHint) + '</div>';
             html += '<div class="m-sub">' + esc(m.subText) + '</div>';
             html += buildSparkSvg(m.sparkline, m.tone);
             html += '</div>';
@@ -1095,6 +1169,14 @@
         }
         var cdb = document.getElementById('closeDetailBtn');
         if (cdb) cdb.onclick = function () { STATE.selectedMetricId = ''; renderTower(); };
+        var etfBtns = el.towerContent.querySelectorAll('button[data-etfmode]');
+        for (var j = 0; j < etfBtns.length; j++) {
+          etfBtns[j].onclick = function (ev) {
+            ev.stopPropagation();
+            STATE.etfChartMode = this.getAttribute('data-etfmode') || 'daily';
+            renderTower();
+          };
+        }
       }
 
       async function fetchTowerData(silent) {

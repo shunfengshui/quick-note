@@ -1,5 +1,5 @@
 /* 极简离线壳缓存（HTML 联网优先＋断网秒回缓存，静态资源秒开缓存，绝不拦截外部接口 POST） */
-const CACHE_NAME = 'mqn-shell-v3';
+const CACHE_NAME = 'mqn-shell-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
