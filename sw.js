@@ -1,5 +1,5 @@
-/* 极简离线壳缓存（只缓存同源静态壳，绝不拦截外部接口 POST 请求） */
-const CACHE_NAME = 'mqn-shell-v2';
+/* 极简离线壳缓存（HTML 联网优先＋断网秒回缓存，静态资源秒开缓存，绝不拦截外部接口 POST） */
+const CACHE_NAME = 'mqn-shell-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -27,6 +27,22 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  const isHtml = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/');
+  if (isHtml) {
+    event.respondWith(
+      Promise.race([
+        fetch(req).then((res) => {
+          if (!res || !res.ok) throw new Error('http_err');
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          return res;
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('net_timeout')), 3000)),
+      ]).catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {
