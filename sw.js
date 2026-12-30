@@ -1,5 +1,5 @@
 /* 极简离线壳缓存（只缓存同源静态壳，绝不拦截外部接口 POST 请求） */
-const CACHE_NAME = 'mqn-shell-v1';
+const CACHE_NAME = 'mqn-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
